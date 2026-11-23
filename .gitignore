@@ -9,6 +9,10 @@ __pycache__/
 .ipynb_checkpoints/
 *.pyc
 
+# Keep the monitored training launcher in Git and leave other PowerShell scripts local.
+*.ps1
+!/scripts/run_experiments.ps1
+
 # Local assignment references and agent instructions requested by the owner.
 /assignments/
 /AGENTS.md

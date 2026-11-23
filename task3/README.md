@@ -1,6 +1,6 @@
 # Task 3 — nhận dạng biển số
 
-Mở `task3.ipynb`, chọn kernel **Final Project (Windows .venv)** rồi Run All. Mặc định `TRAIN=False` để xem dữ liệu, kiến trúc và kết quả đã lưu. Các thao tác PowerShell và quản lý checkpoint nằm ngoài notebook.
+Mở [task3.ipynb](task3.ipynb), chọn kernel **Final Project (Windows .venv)** rồi Run All để xem dữ liệu, kiến trúc và kết quả validation đã lưu. Hai thao tác chạy tiếp và quản lý checkpoint dùng launcher PowerShell.
 
 ## Model đi qua những bước nào?
 
@@ -54,3 +54,16 @@ Phạm vi là nhận dạng **crop đã biết vị trí biển**, chưa đánh 
 Model cuối đọc đúng **7.132 / 7.482 biển**; 350 ảnh còn sai ít nhất một ký tự. Tăng **32,56 điểm phần trăm** so baseline, trên cùng tập test. Các số này là test độc lập; không dùng chúng để chọn lại model.
 
 [Báo cáo Word](../report/task3/task3_report.docx), [Markdown](../report/task3/task3_report.md), [CSV benchmark](../report/task3/test_benchmark.csv).
+
+## Tiếp tục Refined đến epoch 24
+
+[task3.ipynb](task3.ipynb) trình bày lượt chạy tiếp từ trạng thái sau epoch 12. Lượt này khôi phục trọng số, Adam và scheduler từ `last.pt`; lịch sử epoch 1–12 đi cùng checkpoint để có thể so sánh tất cả epoch trên validation. Mốc so sánh lần này là epoch 20. Cấu hình resume đặt giới hạn và patience bằng 24.
+
+Để tiếp tục từ thư mục run đã lưu local, dùng PowerShell tại thư mục gốc và giữ cửa sổ mở đến khi phiên kết thúc.
+
+```powershell
+$run = 'run/task3/refined_spatial_cnn_gru_extended/42/20261123_222920_065836'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_experiments.ps1 -Mode Develop -Task task3 -Epochs 2 -Minutes 11 -Config task3/config/refined_extended.json -RunDirectory $run
+```
+
+Kiểm tra trạng thái trong `run/safety/` và bảng `history.csv` của lượt chạy trước khi mở phiên kế tiếp. Sau đó dùng **Run All** với kernel **Final Project (Windows .venv)** để xem checkpoint được chọn theo tỷ lệ đúng toàn biển trên validation, dùng CER khi bằng điểm. Kết quả của lượt này thuộc tập validation.
