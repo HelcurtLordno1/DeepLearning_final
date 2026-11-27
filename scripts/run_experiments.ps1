@@ -152,7 +152,36 @@ try {
     }
     if ($Mode -eq "Evaluate") {
         if (-not $RunDirectory) { throw "Specify -RunDirectory for the locked checkpoint." }
-        $arguments = @("-u", "scripts\evaluate_task3.py", "--run", ('"'+$RunDirectory+'"'))
+        $runPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($RunDirectory)
+        $benchmark = "run\task3\final_selection.json"
+        $entry = $null
+        if (Test-Path -LiteralPath $benchmark) {
+            $selection = Get-Content -LiteralPath $benchmark -Raw -Encoding UTF8 | ConvertFrom-Json
+            $entry = $selection.checkpoints | Where-Object {
+                $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($_.run) -eq $runPath
+            } | Select-Object -First 1
+        }
+        if (-not $entry) {
+            $lockFile = Join-Path $runPath "test_selection.json"
+            if (-not (Test-Path -LiteralPath $lockFile)) { throw "Lock this checkpoint before running test." }
+            $entry = Get-Content -LiteralPath $lockFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $lockedPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($entry.run)
+            if ($lockedPath -ne $runPath -or $entry.selected_on -ne "validation only") {
+                throw "The test lock must identify this run and record validation-only selection."
+            }
+        }
+        $checkpointHash = (Get-FileHash -LiteralPath (Join-Path $runPath "best.pt")).Hash
+        $configHash = (Get-FileHash -LiteralPath (Join-Path $runPath "config.json")).Hash
+        if ($checkpointHash -ne $entry.checkpoint_sha256 -or $configHash -ne $entry.config_sha256) {
+            throw "The checkpoint or configuration does not match the locked SHA-256."
+        }
+        if (Test-Path -LiteralPath (Join-Path $runPath "test_metrics.json")) {
+            Write-Host "Locked checkpoint already evaluated; keeping its original test artifacts."
+            @{status="complete";mode=$Mode;task=$Task;evaluation_skipped=$true;finished=(Get-Date).ToString("o")} |
+                ConvertTo-Json | Set-Content "$prefix`_session.json" -Encoding UTF8
+            return
+        }
+        $arguments = @("-u", "task3\code\task3.py", "--test", "--checkpoint", ('"'+$runPath+'"'))
     }
     $start = Get-Date
     $lastEventCheck = $start
