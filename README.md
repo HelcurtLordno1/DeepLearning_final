@@ -4,21 +4,42 @@ Deep Learning final project — **Group 6, DSEB 65A**. Instructor: **Nguyễn Ki
 
 The lecturer’s updated scope requires **Task 2 and Task 3 only**. Original task numbers are retained. Historical Task 1 files remain local and are excluded from Git.
 
-## Tasks and measured results
+## Results at a glance
 
-| Task | Problem and model | Locked test result |
-| --- | --- | --- |
-| 2 | ETTh1 oil temperature at `t+1 … t+5`, using an LSTM Encoder–Decoder with attention and residual forecasting | Macro RMSE **0.982309 ± 0.017116**, macro R²/NSE **0.874910**, 3 seeds |
-| 3 | Seven-character license plate recognition with a spatial CNN encoder, GRU decoder and visual attention | Full-plate accuracy **95.322%**, character accuracy **99.148%**, CER **0.846%**, one fine-tuning seed |
+### Task 2 — ETTh1 oil temperature forecasting
 
-Task 2 reduces macro RMSE by **13.55%** against persistence. Its t+1 R² is approximately **0.9481**, while the five-horizon macro R² is **0.8749**. These are regression scores, distinct from Task 3’s recognition accuracy.
+The LSTM Encoder–Decoder uses attention and residual forecasting to predict `t+1` through `t+5`.
 
-Task 3 correctly reads **7,132 of 7,482** test plates, improving full-plate accuracy by **32.56 percentage points** over the attention baseline. Its comparison combines architectural changes and additional warm-start training; it is not an isolated component ablation or a three-seed result.
+| Metric | Train | Validation | Test |
+| --- | ---: | ---: | ---: |
+| MSE (standardized target) | 0.03229 ± 0.00122 | — | — |
+| Macro RMSE | — | 0.91222 ± 0.01062 | **0.98231 ± 0.01712** |
+| Macro MAE | — | 0.68130 ± 0.00762 | 0.68693 ± 0.02303 |
+| Macro R² / NSE | — | 0.82312 ± 0.00466 | **0.87491 ± 0.00375** |
+
+Results are mean ± sample standard deviation across seeds **42, 123 and 2026**. Validation and test metrics use the original temperature scale and average all five horizons equally. R² and NSE use the same residual formula here.
+
+Test macro RMSE is **13.55% lower than persistence**. At the first horizon (`t+1`), mean test R² is **0.9481**.
+
+### Task 3 — License plate recognition
+
+The Refined model uses a spatial CNN encoder, a GRU decoder and visual attention to read seven characters from each plate crop. The table uses the checkpoint selected on validation at **epoch 17**, with one fine-tuning seed (**42**).
+
+| Metric | Train | Validation | Test |
+| --- | ---: | ---: | ---: |
+| Cross-entropy | 0.000789 | 0.070003 | 0.064391 |
+| Full-plate accuracy | — | 95.933% | **96.071%** |
+| Character accuracy | — | 99.266% | **99.292%** |
+| Character error rate (CER) | — | 0.732% | **0.705%** |
+
+The model reads **7,188 of 7,482** test plates correctly, up **33.31 percentage points** from the CNN–GRU attention baseline on the same split. That comparison includes architecture changes and additional warm-start training. The notebook also reports auxiliary R², NSE, MAE and RMSE on one-hot encoded characters.
+
+Train losses are the values logged at each validation-selected epoch. Dashes mark metrics without saved measurements for that split.
 
 ## Notebooks
 
 - [Task 2](task2/task2.ipynb): data checks, training-only EDA, exact target timestamps, visible model layers, validation selection, three-seed benchmarks and per-horizon errors.
-- [Task 3](task3/task3.ipynb): image/label inspection, grouped splits, CNN–GRU layers, and validation results through Refined epoch 20.
+- [Task 3](task3/task3.ipynb): image/label inspection, grouped splits, CNN–GRU layers, validation through epoch 20, and the epoch 17 test benchmark with prediction examples.
 
 Choose **Final Project (Windows .venv)** and Run All to display saved results and load checkpoints on CPU. Task 2 defaults to `TRAIN=False`. The notebooks use shared helpers in `src/` directly.
 
