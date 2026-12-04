@@ -203,7 +203,7 @@ def prepare_forecast(task, config):
     a, b = int(len(frame) * .70), int(len(frame) * .85)
     x_scaler = StandardScaler().fit(frame.iloc[:a][columns])
     y_scaler = StandardScaler().fit(frame.iloc[:a][["OT"]])
-    horizons = [2] if task == "task1" else [1, 2, 3, 4, 5]
+    horizons = [1, 2, 3, 4, 5]
     lookback, parts = config["lookback"], {}
     for name, part in [("train", frame.iloc[:a]), ("validation", frame.iloc[a:b]), ("test", frame.iloc[b:])]:
         features = x_scaler.transform(part[columns]).astype("float32")
